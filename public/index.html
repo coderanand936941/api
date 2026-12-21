@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp Local Manager & API Console</title>
+  <style>
+    :root {
+      --bg: #0b141a;
+      --surface: #111b21;
+      --surface-2: #1f2c33;
+      --surface-3: #24333b;
+      --border: #2a3942;
+      --text: #e9edef;
+      --muted: #8696a0;
+      --accent: #00a884;
+      --accent-hover: #06cf9c;
+      --danger: #f15c6d;
+      --warning: #f5b942;
+      --info: #53bdeb;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Devanagari", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #00a884, #027eb5);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    h1 { font-size: 1.25rem; font-weight: 700; }
+    .subtitle { font-size: 0.84rem; color: var(--muted); }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.connected { background: var(--accent-hover); box-shadow: 0 0 8px var(--accent-hover); }
+    .dot.qr_ready, .dot.connecting { background: var(--warning); }
+    .dot.disconnected { background: var(--danger); }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 820px) {
+      .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); }
+    .kpi-value { font-size: 1.2rem; font-weight: 700; margin-top: 3px; }
+    .kpi-sub { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+      background: var(--surface);
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .nav-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 9px 15px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+    .nav-btn:hover { color: var(--text); background: var(--surface-2); }
+    .nav-btn.active { background: var(--accent); color: #04211a; }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 840px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .card:last-child { margin-bottom: 0; }
+
+    .card h2 {
+      font-size: 1.02rem;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card h2 small { font-size: 0.78rem; color: var(--muted); font-weight: 400; }
+
+    label {
+      display: block;
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-top: 12px;
+      margin-bottom: 5px;
+    }
+    label:first-of-type { margin-top: 0; }
+
+    input, textarea, select {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.93rem;
+      font-family: inherit;
+      outline: none;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+    textarea { min-height: 92px; resize: vertical; }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    button.btn {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 15px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+      font-family: inherit;
+    }
+    button.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sm { padding: 5px 10px !important; font-size: 0.79rem !important; }
+    .btn-primary { background: var(--accent); color: #04211a; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover:not(:disabled) { background: var(--surface-3); }
+    .btn-danger { background: rgba(241, 92, 109, 0.15); color: var(--danger); border: 1px solid rgba(241, 92, 109, 0.4); }
+    .btn-danger:hover:not(:disabled) { background: rgba(241, 92, 109, 0.28); }
+    .btn-warn { background: rgba(245, 185, 66, 0.15); color: var(--warning); border: 1px solid rgba(245, 185, 66, 0.4); }
+
+    .qr-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 245px;
+      background: var(--surface-2);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      gap: 10px;
+    }
+    .qr-box img {
+      width: 216px;
+      height: 216px;
+      border-radius: 8px;
+      background: #fff;
+      padding: 8px;
+    }
+
+    .pair-code {
+      margin-top: 12px;
+      padding: 12px;
+      background: rgba(0, 168, 132, 0.14);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.5rem;
+      letter-spacing: 3px;
+      text-align: center;
+      color: var(--accent-hover);
+      font-weight: 700;
+    }
+
+    .account-info { width: 100%; text-align: left; font-size: 0.92rem; }
+    .account-info div { padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .account-info div:last-child { border-bottom: none; }
+
+    .result-box {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.87rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      display: none;
+    }
+    .result-box.show { display: block; }
+    .result-box.ok { border-color: var(--accent); background: rgba(0, 168, 132, 0.1); }
+    .result-box.err { border-color: var(--danger); background: rgba(241, 92, 109, 0.1); }
+    .result-box.warn { border-color: var(--warning); background: rgba(245, 185, 66, 0.1); }
+
+    .new-key-banner {
+      display: none;
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 10px;
+      background: rgba(0, 168, 132, 0.12);
+      border: 1px solid var(--accent);
+    }
+    .new-key-banner.show { display: block; }
+    .key-value-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .key-value-row code {
+      flex: 1;
+      background: #0d1418;
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      border-radius: 7px;
+      font-size: 0.85rem;
+      color: var(--accent-hover);
+      word-break: break-all;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .badge-ok { background: rgba(0, 168, 132, 0.2); color: var(--accent-hover); }
+    .badge-off { background: rgba(241, 92, 109, 0.2); color: var(--danger); }
+    .badge-warn { background: rgba(245, 185, 66, 0.2); color: var(--warning); }
+    .badge-info { background: rgba(83, 189, 235, 0.2); color: var(--info); }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #3b4a54;
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    .switch input:checked + .slider { background: var(--accent); }
+    .switch input:checked + .slider:before { transform: translateX(22px); }
+
+    .sub-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .sub-tab {
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 11px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .sub-tab.active {
+      color: var(--accent-hover);
+      border-color: var(--accent);
+      background: rgba(0, 168, 132, 0.14);
+    }
+
+    pre {
+      background: #0d1418;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      overflow-x: auto;
+      font-size: 0.81rem;
+      color: #d1d7db;
+      line-height: 1.5;
+    }
+
+    .muted { color: var(--muted); font-size: 0.83rem; }
+
+    .notice {
+      background: rgba(83, 189, 235, 0.08);
+      border: 1px solid rgba(83, 189, 235, 0.28);
+      color: #cfeefb;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 0.84rem;
+      margin-bottom: 16px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--surface-3);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.err { border-color: var(--danger); }
+
+    .login-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 20, 26, 0.94);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+    .login-overlay.show { display: flex; }
+    .login-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 26px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+    }
+    .login-card h2 { margin-bottom: 6px; font-size: 1.15rem; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">WA</div>
+        <div>
+          <h1>Local WhatsApp Manager & API Console</h1>
+          <div class="subtitle">कनेक्शन, नंबर सर्च, ऑटो-मैसेज, API Keys और सेटिंग्स — सब एक ही जगह से मैनेज करें</div>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-secondary btn-sm" id="btnLockAdmin" style="display:none;" onclick="logoutAdmin()">🔒 Lock</button>
+        <div class="status-pill">
+          <span class="dot" id="topDot"></span>
+          <span id="topStatusText">Loading...</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="kpi-label">WhatsApp कनेक्शन</div>
+        <div class="kpi-value" id="kpiWaState">—</div>
+        <div class="kpi-sub" id="kpiWaPhone">+919369416506</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Active API Keys</div>
+        <div class="kpi-value" id="kpiKeysCount">0</div>
+        <div class="kpi-sub" id="kpiKeysTotal">कुल 0 keys बनाई गई</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">External API Auth</div>
+        <div class="kpi-value" id="kpiAuthMode">OPEN</div>
+        <div class="kpi-sub" id="kpiAuthSub">API Keys टैब से लॉक करें</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Default Country / Delay</div>
+        <div class="kpi-value" id="kpiConfig">+91 / 1.5s</div>
+        <div class="kpi-sub">सेटिंग्स टैब से बदलें</div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs">
+      <button class="nav-btn active" onclick="switchTab('connection', this)">1. कनेक्शन (QR / Pair)</button>
+      <button class="nav-btn" onclick="switchTab('messaging', this)">2. सर्च और मैसेज</button>
+      <button class="nav-btn" onclick="switchTab('apikeys', this)">3. API Keys & Docs</button>
+      <button class="nav-btn" onclick="switchTab('settings', this)">4. सेटिंग्स</button>
+      <button class="nav-btn" onclick="switchTab('logs', this)">5. गतिविधि लॉग</button>
+    </nav>
+
+    <!-- TAB 1: CONNECTION -->
+    <section class="panel active" id="panel-connection">
+      <div class="notice">
+        <strong>कैसे जोड़ें:</strong> अपना WhatsApp नंबर <strong>+919369416506</strong> जोड़ने के लिए बाईं ओर का <strong>QR Code</strong> स्कैन करें,
+        या दाईं ओर <strong>"Pairing Code जनरेट करें"</strong> दबाकर 8-अंकों का कोड फोन में डालें (केवल एक बार लिंक करना होगा)।
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h2>
+            <span>QR कोड से लिंक करें</span>
+            <small id="qrStateLabel">Live</small>
+          </h2>
+          <div class="qr-box" id="qrBox">
+            <div class="muted">स्टेटस लोड हो रहा है...</div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-secondary" onclick="loadOverview()">Refresh</button>
+            <button class="btn btn-secondary" id="btnReconnect" onclick="doReconnect()">Reconnect</button>
+            <button class="btn btn-danger" id="btnLogout" onclick="doLogout()" style="display:none;">Logout / नया नंबर जोड़ें</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>Pairing Code से लिंक करें</span>
+            <small>बिना QR स्कैन किए</small>
+          </h2>
+          <label for="pairPhoneInput">WhatsApp मोबाइल नंबर (Country Code सहित)</label>
+          <input type="text" id="pairPhoneInput" value="919369416506" placeholder="जैसे 919369416506" />
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btnPair" onclick="generatePairCode()">Pairing Code जनरेट करें</button>
+          </div>
+          <div id="pairCodeWrap" style="display:none;">
+            <div class="pair-code" id="pairCodeText"></div>
+            <div class="muted" style="margin-top:8px;">
+              फोन में खोलें: <strong>WhatsApp → Linked Devices → Link a device → "Link with phone number instead"</strong> → यह कोड दर्ज करें।
+            </div>
+          </div>
+          <div class="result-box" id="pairErrorBox"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SEARCH & SEND -->
+    <section class="panel" id="panel-messaging">
+      <div class="grid-2">
+        <div class="card">
+          <h2>
+            <span>सिंगल नंबर सर्च & मैसेज</span>
+            <small>Contact Save जरूरी नहीं</small>
+          </h2>
+          <label for="singlePhone">मोबाइल नंबर</label>
+          <input type="text" id="singlePhone" placeholder="उदा. 9876543210 या +91 98765 43210" />
+          <label for="singleMessage">मैसेज</label>
+          <textarea id="singleMessage" placeholder="अपना WhatsApp मैसेज लिखें..."></textarea>
+          <div class="btn-row">
+            <button class="btn btn-secondary" id="btnSingleCheck" onclick="checkSingle()">सिर्फ WhatsApp चेक करें</button>
+            <button class="btn btn-primary" id="btnSingleSend" onclick="sendSingle()">खोजें और मैसेज भेजें</button>
+          </div>
+          <div class="result-box" id="singleResult"></div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>बल्क मैसेज (अधिकतम 50 नंबर)</span>
+            <small>सुरक्षित delay के साथ</small>
+          </h2>
+          <label for="bulkPhones">मोबाइल नंबर (हर लाइन में एक या कॉमा से अलग करें)</label>
+          <textarea id="bulkPhones" placeholder="9876543210&#10;9123456789&#10;+919988776655"></textarea>
+          <label for="bulkMessage">मैसेज</label>
+          <textarea id="bulkMessage" placeholder="सभी नंबरों को जाने वाला मैसेज..."></textarea>
+          <label for="bulkDelay">हर मैसेज के बीच Delay (ms)</label>
+          <input type="number" id="bulkDelay" value="2500" min="500" max="60000" />
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btnBulkSend" onclick="sendBulk()">सभी को भेजें</button>
+          </div>
+          <div class="result-box" id="bulkResult"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: API KEYS & DOCS -->
+    <section class="panel" id="panel-apikeys">
+      <div class="card">
+        <h2>
+          <span>API Key मैनेजमेंट</span>
+          <small>सुरक्षित SHA-256 hashed storage</small>
+        </h2>
+
+        <div class="switch-row">
+          <div>
+            <strong>External API पर API Key अनिवार्य करें (Enforce API Key)</strong>
+            <div class="muted">ON होने पर <code>/api/send-message</code>, <code>/api/check-number</code> आदि को बिना सही <code>x-api-key</code> के ब्लॉक कर दिया जाएगा।</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="enforceToggle" onchange="toggleEnforceAuth(this.checked)" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="grid-2" style="align-items:end; margin-bottom:14px;">
+          <div>
+            <label for="newKeyName">नई API Key का नाम (Label)</label>
+            <input type="text" id="newKeyName" placeholder="उदा. My Website, CRM App, Python Script" />
+          </div>
+          <div>
+            <label for="newKeyNote">नोट (Optional)</label>
+            <input type="text" id="newKeyNote" placeholder="किस काम के लिए बनाई गई है" />
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="createKey()">+ नई API Key बनाएं</button>
+
+        <div class="new-key-banner" id="newKeyBanner">
+          <strong>नई API Key बन गई! इसे अभी कॉपी कर लें (सुरक्षा के कारण यह पूरी key दोबारा नहीं दिखेगी):</strong>
+          <div class="key-value-row">
+            <code id="createdKeyValue"></code>
+            <button class="btn btn-primary btn-sm" onclick="copyCreatedKey()">Copy Key</button>
+            <button class="btn btn-secondary btn-sm" onclick="hideCreatedKey()">छुपाएं</button>
+          </div>
+        </div>
+
+        <div class="table-wrap" style="margin-top:16px;">
+          <table>
+            <thead>
+              <tr>
+                <th>नाम</th>
+                <th>Key Preview</th>
+                <th>स्टेटस</th>
+                <th>Requests</th>
+                <th>Last Used</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="keysTableBody">
+              <tr><td colspan="6" class="muted">अभी कोई API Key नहीं बनाई गई है।</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>API Docs & Ready-to-Use Code</span>
+          <small id="apiBaseDisplay"></small>
+        </h2>
+        <div class="table-wrap" style="margin-bottom:12px;">
+          <table>
+            <thead><tr><th>Method</th><th>Endpoint</th><th>विवरण</th></tr></thead>
+            <tbody>
+              <tr><td><span class="badge badge-info">GET</span></td><td><code>/api/status</code></td><td>WhatsApp कनेक्शन स्टेटस</td></tr>
+              <tr><td><span class="badge badge-info">GET</span></td><td><code>/api/check-number?number=9876543210</code></td><td>नंबर WhatsApp पर है या नहीं (बिना contact सेव किए)</td></tr>
+              <tr><td><span class="badge badge-ok">POST</span></td><td><code>/api/send-message</code></td><td>नंबर सर्च करके ऑटोमेटिक मैसेज भेजें</td></tr>
+              <tr><td><span class="badge badge-ok">POST</span></td><td><code>/api/send-bulk</code></td><td>कई नंबरों को सुरक्षित delay के साथ भेजें</td></tr>
+              <tr><td><span class="badge badge-info">GET</span></td><td><code>/api/logs</code></td><td>हाल की एक्टिविटी लॉग्स</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="sub-tabs">
+          <button class="sub-tab active" onclick="selectSnippet('curl-send', this)">cURL Send</button>
+          <button class="sub-tab" onclick="selectSnippet('curl-check', this)">cURL Check</button>
+          <button class="sub-tab" onclick="selectSnippet('js', this)">JavaScript (fetch)</button>
+          <button class="sub-tab" onclick="selectSnippet('python', this)">Python (requests)</button>
+          <button class="btn btn-secondary btn-sm" style="margin-left:auto;" onclick="copySnippet()">Copy Code</button>
+        </div>
+        <pre id="snippetBox"></pre>
+      </div>
+    </section>
+
+    <!-- TAB 4: SETTINGS -->
+    <section class="panel" id="panel-settings">
+      <div class="card" style="max-width:620px;">
+        <h2>सिस्टम सेटिंग्स</h2>
+        <label for="setCountryCode">Default Country Code (10-अंकों के नंबर के लिए)</label>
+        <input type="text" id="setCountryCode" value="91" placeholder="91" />
+
+        <label for="setMinDelay">Minimum Send Delay (ms) — स्पैम से बचाव के लिए</label>
+        <input type="number" id="setMinDelay" value="1500" min="500" max="60000" />
+
+        <label for="setPairPhone">Default Pairing WhatsApp नंबर</label>
+        <input type="text" id="setPairPhone" value="919369416506" placeholder="919369416506" />
+
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="saveSettings()">सेटिंग्स सेव करें</button>
+        </div>
+        <div class="muted" style="margin-top:10px;">सेटिंग्स सीधे <code>data/settings.json</code> में सेव होती हैं और बिना रीस्टार्ट किए लागू हो जाती हैं।</div>
+      </div>
+    </section>
+
+    <!-- TAB 5: LOGS -->
+    <section class="panel" id="panel-logs">
+      <div class="card">
+        <h2>
+          <span>हाल की गतिविधि (Activity Logs)</span>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-secondary btn-sm" onclick="loadOverview()">Refresh</button>
+            <button class="btn btn-danger btn-sm" onclick="clearLogs()">Clear Logs</button>
+          </div>
+        </h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>समय</th><th>Action</th><th>Number / Label</th><th>Status</th><th>Details</th></tr></thead>
+            <tbody id="logsTableBody">
+              <tr><td colspan="5" class="muted">अभी कोई लॉग नहीं है।</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="login-overlay" id="loginOverlay">
+    <div class="login-card">
+      <h2>🔒 Admin Login</h2>
+      <div class="muted">इस पब्लिक लिंक पर आपका WhatsApp डैशबोर्ड सुरक्षित रखा गया है। जारी रखने के लिए Admin Password (Token) दर्ज करें।</div>
+      <label for="adminTokenInput">Admin Token</label>
+      <input type="password" id="adminTokenInput" placeholder="Admin Token दर्ज करें" onkeydown="if(event.key==='Enter') submitAdminLogin()" />
+      <div class="btn-row">
+        <button class="btn btn-primary" style="width:100%;" onclick="submitAdminLogin()">डैशबोर्ड खोलें</button>
+      </div>
+      <div class="result-box" id="loginError"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const baseUrl = window.location.origin;
+    document.getElementById('apiBaseDisplay').textContent = `${baseUrl}/api`;
+
+    let lastCreatedKey = '';
+    let activeSnippet = 'curl-send';
+    let adminToken = localStorage.getItem('wa_admin_token') || '';
+    let isLockedOut = false;
+
+    function showLogin(msg = '') {
+      isLockedOut = true;
+      document.getElementById('loginOverlay').classList.add('show');
+      const errEl = document.getElementById('loginError');
+      if (msg) {
+        errEl.className = 'result-box show err';
+        errEl.textContent = msg;
+      } else {
+        errEl.className = 'result-box';
+      }
+      setTimeout(() => document.getElementById('adminTokenInput').focus(), 50);
+    }
+
+    function hideLogin() {
+      isLockedOut = false;
+      document.getElementById('loginOverlay').classList.remove('show');
+    }
+
+    async function submitAdminLogin() {
+      const val = document.getElementById('adminTokenInput').value.trim();
+      if (!val) return showLogin('कृपया Admin Token दर्ज करें।');
+      adminToken = val;
+      localStorage.setItem('wa_admin_token', adminToken);
+      const ok = await loadOverview(true);
+      if (ok) {
+        hideLogin();
+        document.getElementById('adminTokenInput').value = '';
+        toast('डैशबोर्ड अनलॉक हो गया!');
+      } else {
+        showLogin('गलत Admin Token! कृपया फिर से जांचें।');
+      }
+    }
+
+    function logoutAdmin() {
+      adminToken = '';
+      localStorage.removeItem('wa_admin_token');
+      showLogin();
+    }
+
+    function toast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `toast show${isError ? ' err' : ''}`;
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function adminFetch(path, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      if (adminToken) headers['x-admin-token'] = adminToken;
+      const res = await fetch(`/api/admin${path}`, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if ((res.status === 401 || res.status === 403) && data.authRequired) {
+        showLogin(adminToken ? (data.error || 'गलत Admin Token।') : '');
+      }
+      return { ok: res.ok, status: res.status, data };
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      document.getElementById(`panel-${name}`).classList.add('active');
+    }
+
+    async function loadOverview(fromLogin = false) {
+      if (isLockedOut && !fromLogin) return false;
+      const { ok, status, data } = await adminFetch('/overview');
+      if (!ok) {
+        if (!data.authRequired && status !== 401) {
+          toast(data.error || 'डेटा लोड नहीं हो सका', true);
+        }
+        return false;
+      }
+
+      if (data.adminTokenEnabled) {
+        document.getElementById('btnLockAdmin').style.display = 'inline-block';
+      }
+      hideLogin();
+
+      const wa = data.whatsapp || {};
+      const settings = data.settings || {};
+      const keys = data.keys || [];
+      const logs = data.logs || [];
+
+      // Top status & KPIs
+      const st = wa.status || 'disconnected';
+      document.getElementById('topDot').className = `dot ${st}`;
+      const statusLabelMap = {
+        connected: 'Connected',
+        qr_ready: 'QR Scan बाकी है',
+        connecting: 'Connecting...',
+        disconnected: 'Disconnected',
+      };
+      document.getElementById('topStatusText').textContent = statusLabelMap[st] || st;
+      document.getElementById('kpiWaState').textContent = statusLabelMap[st] || st;
+      document.getElementById('kpiWaPhone').textContent = wa.user?.phone || `+${settings.defaultPairPhone || '919369416506'}`;
+
+      const activeKeys = keys.filter(k => k.active).length;
+      document.getElementById('kpiKeysCount').textContent = activeKeys;
+      document.getElementById('kpiKeysTotal').textContent = `कुल ${keys.length} keys बनाई गई`;
+
+      const enforced = Boolean(settings.enforceApiKey || data.envApiKeySet);
+      document.getElementById('kpiAuthMode').textContent = enforced ? 'LOCKED' : 'OPEN';
+      document.getElementById('kpiAuthMode').style.color = enforced ? 'var(--accent-hover)' : 'var(--warning)';
+      document.getElementById('kpiAuthSub').textContent = enforced ? 'x-api-key अनिवार्य है' : 'API Keys टैब से ON करें';
+      document.getElementById('enforceToggle').checked = Boolean(settings.enforceApiKey);
+
+      document.getElementById('kpiConfig').textContent = `+${settings.defaultCountryCode || '91'} / ${((settings.minSendDelayMs || 1500) / 1000).toFixed(1)}s`;
+
+      // Settings inputs (only overwrite if not actively focused)
+      const activeEl = document.activeElement?.id;
+      if (activeEl !== 'setCountryCode') document.getElementById('setCountryCode').value = settings.defaultCountryCode || '91';
+      if (activeEl !== 'setMinDelay') document.getElementById('setMinDelay').value = settings.minSendDelayMs || 1500;
+      if (activeEl !== 'setPairPhone') document.getElementById('setPairPhone').value = settings.defaultPairPhone || '919369416506';
+
+      // QR / Connection box
+      const qrBox = document.getElementById('qrBox');
+      const btnLogout = document.getElementById('btnLogout');
+      const btnReconnect = document.getElementById('btnReconnect');
+
+      if (st === 'connected') {
+        document.getElementById('qrStateLabel').textContent = 'Connected';
+        btnLogout.style.display = 'inline-block';
+        btnReconnect.style.display = 'none';
+        qrBox.innerHTML = `
+          <div class="account-info">
+            <div><strong>स्टेटस:</strong> <span class="badge badge-ok">Connected & Ready</span></div>
+            <div><strong>लिंक्ड नंबर:</strong> ${escapeHtml(wa.user?.phone || 'N/A')}</div>
+            <div><strong>नाम:</strong> ${escapeHtml(wa.user?.name || '—')}</div>
+            <div><strong>WhatsApp JID:</strong> <code>${escapeHtml(wa.user?.id || '')}</code></div>
+          </div>
+        `;
+      } else if (st === 'qr_ready') {
+        document.getElementById('qrStateLabel').textContent = 'Scan Ready';
+        btnLogout.style.display = 'none';
+        btnReconnect.style.display = 'inline-block';
+        const qrRes = await adminFetch('/qr');
+        if (qrRes.ok && qrRes.data.qrDataUrl) {
+          qrBox.innerHTML = `
+            <img src="${qrRes.data.qrDataUrl}" alt="WhatsApp QR Code" />
+            <div class="muted">WhatsApp खोलें → Linked Devices → Link a device → स्कैन करें</div>
+          `;
+        } else {
+          qrBox.innerHTML = `<div class="muted">QR कोड तैयार हो रहा है...</div>`;
+        }
+      } else if (st === 'connecting') {
+        document.getElementById('qrStateLabel').textContent = 'Connecting...';
+        btnLogout.style.display = 'none';
+        btnReconnect.style.display = 'inline-block';
+        qrBox.innerHTML = `<div class="muted">WhatsApp सर्वर से कनेक्ट हो रहा है...</div>`;
+      } else {
+        document.getElementById('qrStateLabel').textContent = 'Offline';
+        btnLogout.style.display = 'none';
+        btnReconnect.style.display = 'inline-block';
+        qrBox.innerHTML = `<div class="muted">${escapeHtml(wa.lastError || 'डिस्कनेक्टेड है। Reconnect दबाएं।')}</div>`;
+      }
+
+      // Render API Keys table
+      const keysBody = document.getElementById('keysTableBody');
+      if (keys.length === 0) {
+        keysBody.innerHTML = `<tr><td colspan="6" class="muted">अभी कोई API Key नहीं बनाई गई है। ऊपर से "+ नई API Key बनाएं"।</td></tr>`;
+      } else {
+        keysBody.innerHTML = keys.map(k => `
+          <tr>
+            <td><strong>${escapeHtml(k.name)}</strong>${k.note ? `<div class="muted">${escapeHtml(k.note)}</div>` : ''}</td>
+            <td><code>${escapeHtml(k.preview)}</code></td>
+            <td><span class="badge ${k.active ? 'badge-ok' : 'badge-off'}">${k.active ? 'Active' : 'Disabled'}</span></td>
+            <td>${k.requestCount || 0}</td>
+            <td class="muted">${k.lastUsedAt ? escapeHtml(new Date(k.lastUsedAt).toLocaleString()) : 'कभी नहीं'}</td>
+            <td style="white-space:nowrap;">
+              <button class="btn btn-sm ${k.active ? 'btn-warn' : 'btn-primary'}" onclick="toggleKey('${escapeHtml(k.id)}', ${!k.active})">${k.active ? 'Disable' : 'Enable'}</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteKey('${escapeHtml(k.id)}', '${escapeHtml(k.name)}')">Delete</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // Render Logs table
+      const logsBody = document.getElementById('logsTableBody');
+      if (logs.length === 0) {
+        logsBody.innerHTML = `<tr><td colspan="5" class="muted">अभी कोई गतिविधि नहीं है।</td></tr>`;
+      } else {
+        logsBody.innerHTML = logs.map(l => `
+          <tr>
+            <td class="muted" style="white-space:nowrap;">${escapeHtml(new Date(l.timestamp).toLocaleTimeString())}</td>
+            <td><code>${escapeHtml(l.action)}</code></td>
+            <td>${escapeHtml(l.number || '—')}</td>
+            <td><span class="badge ${l.success ? 'badge-ok' : 'badge-off'}">${l.success ? 'OK' : 'FAIL'}</span></td>
+            <td class="muted">${escapeHtml(l.detail || '')}</td>
+          </tr>
+        `).join('');
+      }
+
+      renderSnippet();
+      return true;
+    }
+
+    // Connection actions
+    async function generatePairCode() {
+      const phone = document.getElementById('pairPhoneInput').value.trim();
+      const btn = document.getElementById('btnPair');
+      const wrap = document.getElementById('pairCodeWrap');
+      const errBox = document.getElementById('pairErrorBox');
+      errBox.className = 'result-box';
+      wrap.style.display = 'none';
+
+      btn.disabled = true;
+      btn.textContent = 'जनरेट हो रहा है...';
+      try {
+        const { ok, data } = await adminFetch('/pair', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phoneNumber: phone }),
+        });
+        if (ok && data.pairingCode) {
+          document.getElementById('pairCodeText').textContent = data.pairingCode;
+          wrap.style.display = 'block';
+          toast(`Pairing Code तैयार: ${data.pairingCode}`);
+        } else {
+          errBox.className = 'result-box show err';
+          errBox.textContent = data.error || 'Pairing code नहीं बन सका।';
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Pairing Code जनरेट करें';
+      }
+    }
+
+    async function doReconnect() {
+      await adminFetch('/reconnect', { method: 'POST' });
+      toast('Reconnecting...');
+      setTimeout(loadOverview, 1200);
+    }
+
+    async function doLogout() {
+      if (!confirm('क्या आप इस WhatsApp सेशन को Logout करना चाहते हैं?')) return;
+      await adminFetch('/logout', { method: 'POST' });
+      toast('Logout किया गया — नया QR तैयार हो रहा है');
+      setTimeout(loadOverview, 1200);
+    }
+
+    // Messaging actions
+    function showBox(id, type, text) {
+      const el = document.getElementById(id);
+      el.className = `result-box show ${type}`;
+      el.textContent = text;
+    }
+
+    async function checkSingle() {
+      const number = document.getElementById('singlePhone').value.trim();
+      if (!number) return showBox('singleResult', 'warn', 'कृपया मोबाइल नंबर दर्ज करें।');
+      const btn = document.getElementById('btnSingleCheck');
+      btn.disabled = true;
+      showBox('singleResult', '', 'WhatsApp पर सर्च हो रहा है...');
+      try {
+        const { ok, data } = await adminFetch('/check-number', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ number }),
+        });
+        if (!ok) showBox('singleResult', 'err', `Error: ${data.error}`);
+        else if (data.exists) showBox('singleResult', 'ok', `✅ नंबर WhatsApp पर है!\nNumber: ${data.formatted}\nJID: ${data.jid}`);
+        else showBox('singleResult', 'warn', `❌ नंबर (${data.formatted}) WhatsApp पर नहीं मिला।`);
+        loadOverview();
+      } finally { btn.disabled = false; }
+    }
+
+    async function sendSingle() {
+      const number = document.getElementById('singlePhone').value.trim();
+      const message = document.getElementById('singleMessage').value.trim();
+      if (!number) return showBox('singleResult', 'warn', 'कृपया मोबाइल नंबर दर्ज करें।');
+      if (!message) return showBox('singleResult', 'warn', 'कृपया मैसेज लिखें।');
+      const btn = document.getElementById('btnSingleSend');
+      btn.disabled = true;
+      showBox('singleResult', '', 'सर्च करके मैसेज भेजा जा रहा है...');
+      try {
+        const { ok, data } = await adminFetch('/send-message', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ number, message }),
+        });
+        if (!ok) showBox('singleResult', 'err', `❌ ${data.error}`);
+        else showBox('singleResult', 'ok', `✅ मैसेज भेज दिया गया!\nTo: ${data.formatted}\nJID: ${data.jid}\nMessage ID: ${data.messageId}`);
+        loadOverview();
+      } finally { btn.disabled = false; }
+    }
+
+    async function sendBulk() {
+      const raw = document.getElementById('bulkPhones').value;
+      const numbers = raw.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+      const message = document.getElementById('bulkMessage').value.trim();
+      const delayMs = Number(document.getElementById('bulkDelay').value) || 2500;
+
+      if (numbers.length === 0) return showBox('bulkResult', 'warn', 'कृपया कम से कम एक नंबर दर्ज करें।');
+      if (!message) return showBox('bulkResult', 'warn', 'कृपया मैसेज लिखें।');
+
+      const btn = document.getElementById('btnBulkSend');
+      btn.disabled = true;
+      showBox('bulkResult', '', `${numbers.length} नंबरों को भेजा जा रहा है...`);
+      try {
+        const { ok, data } = await adminFetch('/send-bulk', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ numbers, message, delayMs }),
+        });
+        if (!ok) return showBox('bulkResult', 'err', `Error: ${data.error}`);
+        const lines = data.results.map(r => `${r.success ? '✅' : '❌'} ${r.input} — ${r.success ? 'Sent' : r.error}`);
+        showBox('bulkResult', data.sent > 0 ? 'ok' : 'warn', `पूर्ण: ${data.sent}/${data.total} भेजे गए\n\n${lines.join('\n')}`);
+        loadOverview();
+      } finally { btn.disabled = false; }
+    }
+
+    // API Keys actions
+    async function createKey() {
+      const name = document.getElementById('newKeyName').value.trim();
+      const note = document.getElementById('newKeyNote').value.trim();
+      if (!name) return toast('कृपया API Key का नाम लिखें', true);
+
+      const { ok, data } = await adminFetch('/keys', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, note }),
+      });
+      if (!ok) return toast(data.error || 'Key नहीं बन सकी', true);
+
+      lastCreatedKey = data.key;
+      document.getElementById('createdKeyValue').textContent = data.key;
+      document.getElementById('newKeyBanner').classList.add('show');
+      document.getElementById('newKeyName').value = '';
+      document.getElementById('newKeyNote').value = '';
+      toast('नई API Key बन गई!');
+      loadOverview();
+    }
+
+    function copyCreatedKey() {
+      if (!lastCreatedKey) return;
+      navigator.clipboard.writeText(lastCreatedKey);
+      toast('API Key कॉपी हो गई!');
+    }
+
+    function hideCreatedKey() {
+      document.getElementById('newKeyBanner').classList.remove('show');
+    }
+
+    async function toggleKey(id, active) {
+      const { ok } = await adminFetch(`/keys/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ active }),
+      });
+      if (ok) {
+        toast(active ? 'Key Enable हुई' : 'Key Disable हुई');
+        loadOverview();
+      }
+    }
+
+    async function deleteKey(id, name) {
+      if (!confirm(`क्या आप "${name}" API Key को हमेशा के लिए डिलीट करना चाहते हैं?`)) return;
+      const { ok } = await adminFetch(`/keys/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (ok) {
+        toast('API Key डिलीट हुई');
+        loadOverview();
+      }
+    }
+
+    async function toggleEnforceAuth(enabled) {
+      const { ok } = await adminFetch('/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enforceApiKey: enabled }),
+      });
+      if (ok) {
+        toast(enabled ? 'External API पर API Key अनिवार्य कर दी गई!' : 'External API Open मोड में है');
+        loadOverview();
+      }
+    }
+
+    // Settings
+    async function saveSettings() {
+      const payload = {
+        defaultCountryCode: document.getElementById('setCountryCode').value.trim(),
+        minSendDelayMs: Number(document.getElementById('setMinDelay').value),
+        defaultPairPhone: document.getElementById('setPairPhone').value.trim(),
+      };
+      const { ok, data } = await adminFetch('/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (ok) {
+        document.getElementById('pairPhoneInput').value = data.settings.defaultPairPhone;
+        toast('सेटिंग्स सेव हो गईं!');
+        loadOverview();
+      } else {
+        toast(data.error || 'सेव नहीं हो सका', true);
+      }
+    }
+
+    async function clearLogs() {
+      await adminFetch('/logs', { method: 'DELETE' });
+      toast('लॉग्स साफ हो गए');
+      loadOverview();
+    }
+
+    // Code snippets
+    function getSnippetText() {
+      const keyPlaceholder = lastCreatedKey || 'YOUR_API_KEY';
+      const map = {
+        'curl-send': `curl -X POST ${baseUrl}/api/send-message \\
+  -H "Content-Type: application/json" \\
+  -H "x-api-key: ${keyPlaceholder}" \\
+  -d '{
+    "number": "9876543210",
+    "message": "नमस्ते! यह ऑटोमेटिक WhatsApp API मैसेज है।"
+  }'`,
+        'curl-check': `curl -H "x-api-key: ${keyPlaceholder}" \\
+  "${baseUrl}/api/check-number?number=9876543210"`,
+        'js': `const res = await fetch('${baseUrl}/api/send-message', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'x-api-key': '${keyPlaceholder}'
+  },
+  body: JSON.stringify({
+    number: '9876543210',
+    message: 'Hello from API!'
+  })
+});
+console.log(await res.json());`,
+        'python': `import requests
+
+res = requests.post(
+    "${baseUrl}/api/send-message",
+    headers={"x-api-key": "${keyPlaceholder}"},
+    json={
+        "number": "9876543210",
+        "message": "Hello from Python!"
+    }
+)
+print(res.json())`,
+      };
+      return map[activeSnippet];
+    }
+
+    function renderSnippet() {
+      document.getElementById('snippetBox').textContent = getSnippetText();
+    }
+
+    function selectSnippet(name, btn) {
+      activeSnippet = name;
+      document.querySelectorAll('.sub-tab').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderSnippet();
+      return true;
+    }
+
+    function copySnippet() {
+      navigator.clipboard.writeText(getSnippetText());
+      toast('Code कॉपी हो गया!');
+    }
+
+    loadOverview();
+    setInterval(loadOverview, 5000);
+  </script>
+</body>
+</html>

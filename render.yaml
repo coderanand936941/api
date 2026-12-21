@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: whatsapp-local-api
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    autoDeploy: true
+    disk:
+      name: whatsapp-storage
+      mountPath: /storage
+      sizeGB: 1
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: AUTH_DIR
+        value: /storage/auth_info
+      - key: DATA_DIR
+        value: /storage/data
+      - key: DEFAULT_COUNTRY_CODE
+        value: "91"
+      - key: DEFAULT_PAIR_PHONE
+        value: "919369416506"
+      - key: MIN_SEND_DELAY_MS
+        value: "1500"
+      - key: ADMIN_TOKEN
+        sync: false
